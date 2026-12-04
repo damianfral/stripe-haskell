@@ -10,6 +10,7 @@ import Data.Time.Clock.POSIX
 import Network.URI (parseURI)
 import Relude
 import Stripe.Checkout
+import Stripe.Coupon
 import Stripe.Customer
 import Stripe.Event
 import Stripe.Event.Object
@@ -17,6 +18,7 @@ import Stripe.Invoice
 import Stripe.PaymentIntent
 import Stripe.Price as Price
 import Stripe.Product as Product
+import Stripe.PromotionCode
 import Stripe.Subscription
 import Stripe.Webhook
 import Test.Syd
@@ -216,6 +218,38 @@ spec = do
                         paymentIntentClientSecret = Just "pi_3MtwBwLkdIwHu7ix28a3tqPa_secret_YrKJUKribcBjcG8HVhfZluoGH",
                         paymentIntentLastPaymentError = Nothing,
                         paymentIntentCustomer = Nothing
+                      }
+              }
+      JSON.eitherDecodeFileStrict filepath >>= flip shouldBe (pure expected)
+
+  describe "Stripe Promotion Code" $ do
+    it "can decode the sample JSON object" $ do
+      let filepath = "test-resources/stripe/promotion-code.json"
+      let expected =
+            PromotionCode
+              { promotionCodeId = PromotionCodeID "promo_1MiM6KLkdIwHu7ixrIaX4wgn",
+                promotionCodeCode = "A1H1Q1MG",
+                promotionCodeActive = True,
+                promotionCodeCouponId = Just (CouponID "nVJYDOag"),
+                promotionCodeCoupon = Nothing
+              }
+      JSON.eitherDecodeFileStrict filepath >>= flip shouldBe (pure expected)
+
+    it "can decode a promotion code with an expanded coupon" $ do
+      let filepath = "test-resources/stripe/promotion-code-expanded.json"
+      let expected =
+            PromotionCode
+              { promotionCodeId = PromotionCodeID "promo_1MiM6KLkdIwHu7ixrIaX4wgn",
+                promotionCodeCode = "A1H1Q1MG",
+                promotionCodeActive = True,
+                promotionCodeCouponId = Just (CouponID "nVJYDOag"),
+                promotionCodeCoupon =
+                  Just
+                    Coupon
+                      { couponPercentOff = Just 25,
+                        couponAmountOff = Nothing,
+                        couponCurrency = Nothing,
+                        couponName = Just "25 off"
                       }
               }
       JSON.eitherDecodeFileStrict filepath >>= flip shouldBe (pure expected)

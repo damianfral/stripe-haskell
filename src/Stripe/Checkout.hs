@@ -11,7 +11,12 @@
 {-# LANGUAGE TypeOperators #-}
 {-# LANGUAGE NoImplicitPrelude #-}
 
-module Stripe.Checkout where
+module Stripe.Checkout
+  ( module Stripe.Checkout,
+    CouponID (..),
+    PromotionCodeID (..),
+  )
+where
 
 import Data.Aeson
 import Data.Aeson.Casing (snakeCase)
@@ -33,9 +38,11 @@ import Network.URI.Orphans ()
 import Relude hiding (decodeUtf8, encodeUtf8, toStrict)
 import Servant.API
 import Stripe.Auth
+import Stripe.Coupon (CouponID (..))
 import Stripe.Customer
 import Stripe.PaymentIntent (PaymentIntentID)
 import Stripe.Price
+import Stripe.PromotionCode (PromotionCodeID (..))
 import Web.FormUrlEncoded
 
 -- | The mode of the Checkout Session.
@@ -88,40 +95,6 @@ instance GenValid CheckoutSessionID where
     [CheckoutSessionID s | s <- shrinkValid t, "cs_" `T.isPrefixOf` s]
 
 instance Validity CheckoutSessionID
-
--- | The ID of a Coupon.
---
--- <https://docs.stripe.com/api/coupons/object#coupon_object-id>
-newtype CouponID = CouponID {unCouponID :: Text}
-  deriving (Generic, Show, Eq)
-  deriving newtype (ToJSON, FromJSON)
-  deriving newtype (ToHttpApiData, FromHttpApiData)
-  deriving newtype (PG.ToField, PG.FromField)
-  deriving newtype (SQL.ToField, SQL.FromField)
-
-instance GenValid CouponID where
-  genValid = CouponID . ("co_" <>) <$> genValid
-  shrinkValid (CouponID t) =
-    [CouponID s | s <- shrinkValid t, "co_" `T.isPrefixOf` s]
-
-instance Validity CouponID
-
--- | The ID of a Promotion Code.
---
--- <https://docs.stripe.com/api/promotion_codes/object#promotion_code_object-id>
-newtype PromotionCodeID = PromotionCodeID {unPromotionCodeID :: Text}
-  deriving (Generic, Show, Eq)
-  deriving newtype (ToJSON, FromJSON)
-  deriving newtype (ToHttpApiData, FromHttpApiData)
-  deriving newtype (PG.ToField, PG.FromField)
-  deriving newtype (SQL.ToField, SQL.FromField)
-
-instance GenValid PromotionCodeID where
-  genValid = PromotionCodeID . ("promo_" <>) <$> genValid
-  shrinkValid (PromotionCodeID t) =
-    [PromotionCodeID s | s <- shrinkValid t, "promo_" `T.isPrefixOf` s]
-
-instance Validity PromotionCodeID
 
 -- | A discount to apply to a Checkout Session.
 --

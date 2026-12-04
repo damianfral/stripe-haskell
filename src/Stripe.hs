@@ -15,6 +15,7 @@ import Stripe.Checkout
 import Stripe.Customer
 import Stripe.Price
 import Stripe.Product
+import Stripe.PromotionCode
 import Stripe.Subscription
 
 type StripeAPI =
@@ -23,6 +24,7 @@ type StripeAPI =
     :<|> StripeSubscriptionsAPI
     :<|> StripeProductsAPI
     :<|> StripePricesAPI
+    :<|> StripePromotionCodesAPI
 
 stripeAPI :: Proxy StripeAPI
 stripeAPI = Proxy
@@ -45,11 +47,19 @@ createStripePriceClient ::
   StripeAPIKey -> CreatePrice -> ClientM StripePrice
 getStripePriceClient ::
   StripeAPIKey -> StripePriceID -> ClientM StripePrice
+listPromotionCodesClient' ::
+  Maybe StripeAPIKey ->
+  Maybe Text ->
+  Maybe Bool ->
+  Maybe Int ->
+  Maybe Text ->
+  ClientM PromotionCodeList
 ( createStripeCheckoutSessionClient
     :<|> createStripeCustomerClient
     :<|> (createStripeSubscriptionClient :<|> deleteStripeSubscriptionClient)
     :<|> (createStripeProductClient :<|> getStripeProductClient)
     :<|> (createStripePriceClient :<|> getStripePriceClient)
+    :<|> listPromotionCodesClient'
   ) = client stripeAPI
 
 newtype StripeError = StripeError {unStripeError :: ClientError}
@@ -152,3 +162,32 @@ withStripeAuth f = do
   -- Tricky
   let auth = StripeAPIKey $ "Bearer " <> apiKey
   first StripeError <$> curry f env auth
+
+-- | List promotion codes
+--
+-- <https://docs.stripe.com/api/promotion_codes/list>
+listPromotionCodes ::
+  (MonadReader r m, HasType StripeEnv r, HasType StripeAPIKey r, MonadIO m) =>
+  Maybe Text ->
+  Maybe Bool ->
+  Maybe Int ->
+  Maybe Text ->
+  m (Either StripeError PromotionCodeList)
+listPromotionCodes code active limit expand = withStripeAuth $ \(env, auth) ->
+  liftIO $ runClientM (listPromotionCodesClient' (Just auth) code active limit expand) env
+
+-- | Look up an active promotion code by its customer-facing code.
+--
+-- Expands `data.coupon` so discount details are available.
+--
+-- <https://docs.stripe.com/api/promotion_codes/list>
+lookupPromotionCode ::
+  (MonadReader r m, HasType StripeEnv r, HasType StripeAPIKey r, MonadIO m) =>
+  Text ->
+  m (Either StripeError (Maybe PromotionCode))
+lookupPromotionCode code = do
+  res <- listPromotionCodes (Just code) (Just True) (Just 1) (Just "data.promotion.coupon")
+  pure $ case res of
+    Left e -> Left e
+    Right (PromotionCodeList (p : _)) -> Right (Just p)
+    Right (PromotionCodeList []) -> Right Nothing
