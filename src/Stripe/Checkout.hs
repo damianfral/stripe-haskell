@@ -183,7 +183,7 @@ discountsToForm = concat . zipWith ixDiscountToTextPair [0 :: Int ..]
     ixDiscountToTextPair i DiscountRequest {..} =
       catMaybes
         [ discountRequestToCoupon i <$> discountCoupon,
-          discountRequestToPromotionCode i <$> discountCoupon
+          discountRequestToPromotionCode i <$> discountPromotionCode
         ]
     discountRequestToCoupon i c =
       ("discounts[" <> show i <> "][coupon]", toQueryParam c)
